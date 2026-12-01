@@ -138,24 +138,6 @@
     .dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
     .dot.busy { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border-strong);
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--cyan);
-      font-weight: 600;
-      font-size: 13px;
-      padding: 8px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .btn:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.24);
-      transform: translateY(-1px);
-    }
-    .btn:disabled { opacity: 0.55; cursor: wait; }
-
     /* KPI Grid */
     .kpi-grid {
       display: grid;
@@ -732,7 +714,6 @@
           <span id="statusText">Connecting...</span>
         </div>
         <div class="status-pill" id="countdownPill">Next fetch: --</div>
-        <button class="btn" id="refreshBtn" onclick="triggerRefresh()">Fetch Now</button>
       </div>
     </header>
 
@@ -1015,19 +996,6 @@
       el.textContent = secs === 0 ? "Fetching..." : `Next fetch: ${m}m ${String(s).padStart(2, "0")}s`;
     }
     setInterval(updateCountdown, 1000);
-
-    async function triggerRefresh() {
-      const btn = document.getElementById("refreshBtn");
-      btn.disabled = true;
-      btn.textContent = "Fetching...";
-      try {
-        await fetch("/api/refresh", { method: "POST" });
-        await loadOverview();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Fetch Now";
-      }
-    }
 
     function renderKPIs(data) {
       const s = data.summary;
