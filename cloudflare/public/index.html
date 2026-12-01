@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYBER — Battlefront II Live Server &amp; Player Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: #0e1525;
+      --bg-card: #121b2f;
+      --bg-hover: #18233c;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --gold: #fbbf24;
+      --green: #34d399;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --orange: #fb923c;
+      --pink: #f472b6;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.08), transparent 40%),
+                  radial-gradient(circle at top left, rgba(251, 191, 36, 0.06), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+    .dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .dot.busy { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.24);
+      transform: translateY(-1px);
+    }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .delta {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .delta.up { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .delta.down { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .delta.flat { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+
+    .progress-track {
+      height: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Main Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .charts-grid, .breakdown-grid { grid-template-columns: 1fr; }
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f8fafc;
+      margin: 0;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .pill:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
+    .pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
+    .region-chart-wrap {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 560px) {
+      .region-chart-wrap { grid-template-columns: 1fr; }
+    }
+
+    .region-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .region-bar-row {
+      font-size: 12.5px;
+    }
+    .region-bar-head {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .region-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      overflow: hidden;
+    }
+    .region-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Breakdown bars */
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 1.3fr) 2fr auto;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .stat-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .stat-track {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stat-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+    }
+    .stat-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* Controls Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .input, .select {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--cyan); }
+    .input { min-width: 210px; }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Region Server Groups */
+    .region-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .region-section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 18px;
+      background: rgba(15, 23, 42, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .region-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .region-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+    }
+
+    .region-meta {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 16px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--dim);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+      vertical-align: middle;
+    }
+
+    tr.server-row {
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    tr.server-row:hover { background: var(--bg-hover); }
+    tr.server-row:last-child td { border-bottom: none; }
+
+    .srv-name {
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    .srv-host {
+      font-size: 12px;
+      color: var(--dim);
+      margin-top: 1px;
+    }
+
+    .players-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .mini-bar {
+      width: 54px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+      background: rgba(148, 163, 184, 0.13);
+      color: var(--muted);
+    }
+    .tag.official { background: rgba(251, 191, 36, 0.16); color: var(--gold); }
+    .tag.locked { background: rgba(248, 113, 113, 0.16); color: var(--red); }
+    .tag.mods { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
+
+    .region-footer {
+      padding: 10px 18px;
+      font-size: 12.5px;
+      color: var(--dim);
+      background: rgba(15, 23, 42, 0.35);
+      border-top: 1px solid var(--border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      max-width: 780px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .modal-close:hover { color: #fff; border-color: var(--cyan); }
+
+    /* Deep link actions & buttons */
+    .actions-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .action-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+    }
+    .action-btn:hover {
+      color: #fff;
+      border-color: rgba(148, 163, 184, 0.4);
+      transform: translateY(-1px);
+    }
+    .action-btn.join {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(251, 191, 36, 0.14));
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+    }
+    .action-btn.join:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(251, 191, 36, 0.22));
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .action-btn.force {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: var(--gold);
+    }
+    .action-btn.force:hover {
+      background: rgba(251, 191, 36, 0.24);
+      color: #fff;
+    }
+    .action-btn.icon-only {
+      padding: 5px 8px;
+    }
+
+    .deeplink-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+    }
+    .deeplink-uri {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 5px 9px;
+      border-radius: 7px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+    .deeplink-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .rotation-strip {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .rotation-title {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .rotation-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .rotation-pill {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 80;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">KB</div>
+        <div>
+          <h1>KYBER — Star Wars Battlefront II Tracker</h1>
+          <p id="subtitle">SQLite historical telemetry &amp; live regional server browser</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <div class="status-pill" id="countdownPill">Next fetch: --</div>
+        <button class="btn" id="refreshBtn" onclick="triggerRefresh()">Fetch Now</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Players Online</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiPlayers">--</span>
+          <span class="delta flat" id="kpiDelta" style="display:none;"></span>
+        </div>
+        <div class="kpi-sub" id="kpiPlayersSub">Waiting for first snapshot</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">Servers Online</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiServers">--</span>
+        </div>
+        <div class="kpi-sub" id="kpiServersSub">-- populated</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">Slot Utilization</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiUtil">--%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="kpiUtilBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label" id="kpiRangePeakLabel">Peak (24H)</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiRangePeak">--</span>
+        </div>
+        <div class="kpi-sub" id="kpiRangePeakSub">--</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">All-Time Peak</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiAllPeak">--</span>
+        </div>
+        <div class="kpi-sub" id="kpiAllPeakSub">-- snapshots stored</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Players Online Over Time</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggleRegions" checked onchange="loadOverview()" />
+              By region
+            </label>
+            <div class="pill-group" id="rangePills">
+              <button class="pill" data-range="1h">1H</button>
+              <button class="pill" data-range="6h">6H</button>
+              <button class="pill active" data-range="24h">24H</button>
+              <button class="pill" data-range="7d">7D</button>
+              <button class="pill" data-range="30d">30D</button>
+              <button class="pill" data-range="all">ALL</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="historyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Players by Region</h2>
+        </div>
+        <div class="region-chart-wrap">
+          <div style="position:relative; height:160px; width:160px; margin:0 auto;">
+            <canvas id="regionChart"></canvas>
+          </div>
+          <div class="region-bars" id="regionBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="breakdown-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Top Game Modes</h2>
+        </div>
+        <div class="stat-list" id="modesList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Top Maps</h2>
+        </div>
+        <div class="stat-list" id="mapsList"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="toolbar">
+        <div>
+          <h2 class="card-title" style="font-size:17px;">
+            Servers Grouped by Region
+            <span id="serverCountBadge" style="color:var(--muted); font-weight:500; font-size:13px; margin-left:8px;"></span>
+          </h2>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="pill-group" id="regionFilterPills"></div>
+          <input class="input" id="searchInput" type="search" placeholder="Filter server, mode, map, host..." />
+          <select class="select" id="limitSelect">
+            <option value="10">Limit: 10</option>
+            <option value="25">Limit: 25</option>
+            <option value="50">Limit: 50</option>
+            <option value="100">Limit: 100</option>
+            <option value="0">Limit: All</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="perRegionCheck" />
+            Per region
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="populatedCheck" />
+            Populated only
+          </label>
+        </div>
+      </div>
+
+      <div id="serverGroups"></div>
+    </section>
+  </div>
+
+  <!-- Server History & Deep Link Modal -->
+  <div class="modal-backdrop" id="serverModal" onclick="if (event.target === this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle" style="margin:0; font-size:17px;">Server History</h3>
+          <div id="modalSubtitle" style="font-size:13px; color:var(--muted); margin-top:3px;"></div>
+          <div class="modal-tags" id="modalTags"></div>
+        </div>
+        <button class="modal-close" onclick="closeModal()">Close</button>
+      </div>
+      <div class="deeplink-bar" id="modalDeeplinkBar" style="display:none;">
+        <code class="deeplink-uri" id="modalDeeplinkText"></code>
+        <div class="deeplink-actions">
+          <a class="action-btn join" id="modalJoinBtn" href="#">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Open in Kyber
+          </a>
+          <a class="action-btn force" id="modalForceJoinBtn" href="#" title="Join immediately without waiting for mod verification prompt">
+            Force Join
+          </a>
+          <button class="action-btn" id="modalCopyBtn" type="button">Copy Link</button>
+        </div>
+      </div>
+      <div class="chart-box" style="height:240px;">
+        <canvas id="serverHistoryChart"></canvas>
+      </div>
+      <div class="rotation-strip" id="modalRotation" style="display:none;">
+        <div class="rotation-title">Recent Map &amp; Mode Activity</div>
+        <div class="rotation-pills" id="modalRotationPills"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const REGION_COLORS = {
+      EU: "#38bdf8",
+      NA: "#fbbf24",
+      OC: "#34d399",
+      SA: "#a78bfa",
+      AS: "#fb923c",
+      AF: "#f472b6",
+      UNKNOWN: "#94a3b8",
+    };
+
+    const state = {
+      range: "24h",
+      region: "",
+      limit: null,
+      perRegion: null,
+      minPlayers: 0,
+      search: "",
+      nextFetchTs: null,
+      lastSnapshotId: null,
+    };
+
+    let historyChart = null;
+    let regionChart = null;
+    let serverChart = null;
+    let searchTimer = null;
+
+    const limitSel = document.getElementById("limitSelect");
+
+    function syncDefaultControls(poller) {
+      if (state.limit === null) {
+        const defLimit = Number(poller?.default_limit ?? 50);
+        state.limit = Number.isFinite(defLimit) ? defLimit : 50;
+        const limitVal = String(state.limit);
+        if (![...limitSel.options].some(o => o.value === limitVal)) {
+          const opt = document.createElement("option");
+          opt.value = limitVal;
+          opt.textContent = state.limit === 0 ? "Limit: All" : `Limit: ${state.limit}`;
+          limitSel.appendChild(opt);
+        }
+        limitSel.value = limitVal;
+      }
+      if (state.perRegion === null) {
+        state.perRegion = Boolean(poller?.default_per_region);
+        document.getElementById("perRegionCheck").checked = state.perRegion;
+      }
+    }
+
+    document.querySelectorAll("#rangePills .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#rangePills .pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.range = btn.dataset.range;
+        document.getElementById("kpiRangePeakLabel").textContent = `Peak (${state.range.toUpperCase()})`;
+        loadOverview();
+      });
+    });
+
+    limitSel.addEventListener("change", () => {
+      state.limit = Number(limitSel.value);
+      loadOverview();
+    });
+    document.getElementById("perRegionCheck").addEventListener("change", (e) => {
+      state.perRegion = e.target.checked;
+      loadOverview();
+    });
+    document.getElementById("populatedCheck").addEventListener("change", (e) => {
+      state.minPlayers = e.target.checked ? 1 : 0;
+      loadOverview();
+    });
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.search = e.target.value;
+        loadOverview();
+      }, 220);
+    });
+
+    function fmtLocalTime(ts) {
+      return new Date(ts * 1000).toLocaleString([], {
+        month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function fmtShortAxis(ts) {
+      const d = new Date(ts * 1000);
+      if (state.range === "1h" || state.range === "6h" || state.range === "24h") {
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateCountdown() {
+      const el = document.getElementById("countdownPill");
+      if (!state.nextFetchTs) {
+        el.textContent = "Next fetch: soon";
+        return;
+      }
+      const secs = Math.max(0, Math.round(state.nextFetchTs - Date.now() / 1000));
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      el.textContent = secs === 0 ? "Fetching..." : `Next fetch: ${m}m ${String(s).padStart(2, "0")}s`;
+    }
+    setInterval(updateCountdown, 1000);
+
+    async function triggerRefresh() {
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "Fetching...";
+      try {
+        await fetch("/api/refresh", { method: "POST" });
+        await loadOverview();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Fetch Now";
+      }
+    }
+
+    function renderKPIs(data) {
+      const s = data.summary;
+      document.getElementById("kpiPlayers").textContent = s.total_players;
+      document.getElementById("kpiPlayersSub").textContent = `of ${s.total_capacity} total slots`;
+
+      const deltaEl = document.getElementById("kpiDelta");
+      if (s.delta_players === null) {
+        deltaEl.style.display = "none";
+      } else {
+        deltaEl.style.display = "inline-block";
+        deltaEl.className = "delta " + (s.delta_players > 0 ? "up" : s.delta_players < 0 ? "down" : "flat");
+        deltaEl.textContent = s.delta_players > 0 ? `+${s.delta_players}` : `${s.delta_players}`;
+      }
+
+      document.getElementById("kpiServers").textContent = s.total_servers;
+      const pctActive = s.total_servers ? Math.round((s.active_servers / s.total_servers) * 100) : 0;
+      document.getElementById("kpiServersSub").textContent = `${s.active_servers} populated (${pctActive}%)`;
+
+      const util = s.total_capacity ? ((s.total_players / s.total_capacity) * 100) : 0;
+      document.getElementById("kpiUtil").textContent = `${util.toFixed(1)}%`;
+      document.getElementById("kpiUtilBar").style.width = `${Math.min(100, util)}%`;
+
+      if (s.range_peak) {
+        document.getElementById("kpiRangePeak").textContent = s.range_peak.total_players;
+        document.getElementById("kpiRangePeakSub").textContent = fmtLocalTime(s.range_peak.fetched_ts);
+      }
+      if (s.all_time_peak) {
+        document.getElementById("kpiAllPeak").textContent = s.all_time_peak.total_players;
+        document.getElementById("kpiAllPeakSub").textContent = `${fmtLocalTime(s.all_time_peak.fetched_ts)} • ${s.snapshot_count} snapshots`;
+      }
+    }
+
+    function renderHistoryChart(data) {
+      if (typeof Chart === "undefined") return;
+      const pts = data.history.points || [];
+      const labels = pts.map(p => fmtShortAxis(p.ts));
+      const showRegions = document.getElementById("toggleRegions").checked;
+
+      const datasets = [
+        {
+          label: "Total Players",
+          data: pts.map(p => p.players),
+          borderColor: "#ffffff",
+          backgroundColor: "rgba(56, 189, 248, 0.14)",
+          borderWidth: 2.5,
+          fill: !showRegions,
+          tension: 0.25,
+          pointRadius: pts.length > 80 ? 0 : 2.5,
+          pointHoverRadius: 5,
+        },
+      ];
+
+      if (showRegions) {
+        const regMap = data.history.regions || {};
+        Object.keys(regMap).forEach(code => {
+          const color = REGION_COLORS[code] || "#cbd5e1";
+          datasets.push({
+            label: code,
+            data: regMap[code],
+            borderColor: color,
+            backgroundColor: color + "22",
+            borderWidth: 1.8,
+            fill: false,
+            tension: 0.25,
+            pointRadius: pts.length > 80 ? 0 : 2,
+          });
+        });
+      }
+
+      const ctx = document.getElementById("historyChart").getContext("2d");
+      if (historyChart) {
+        historyChart.data.labels = labels;
+        historyChart.data.datasets = datasets;
+        historyChart.update("none");
+      } else {
+        historyChart = new Chart(ctx, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: "#cbd5e1", boxWidth: 12, usePointStyle: true } },
+            },
+            scales: {
+              x: {
+                ticks: { color: "#64748b", maxTicksLimit: 9 },
+                grid: { color: "rgba(148, 163, 184, 0.08)" },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: "#64748b", precision: 0 },
+                grid: { color: "rgba(148, 163, 184, 0.08)" },
+              },
+            },
+          },
+        });
+      }
+    }
+
+    function renderRegions(data) {
+      const regions = data.regions || [];
+      const totalPlayers = regions.reduce((acc, r) => acc + r.players, 0);
+
+      const barsEl = document.getElementById("regionBars");
+      barsEl.innerHTML = regions.map(r => {
+        const color = REGION_COLORS[r.region_code] || "#94a3b8";
+        const pct = totalPlayers ? Math.round((r.players / totalPlayers) * 100) : 0;
+        return `
+          <div class="region-bar-row">
+            <div class="region-bar-head">
+              <span><strong>${escapeHtml(r.region_code)}</strong> <span style="color:var(--dim)">${escapeHtml(r.region_name)}</span></span>
+              <span><strong>${r.players}</strong> <span style="color:var(--dim)">(${pct}% • ${r.servers} srv)</span></span>
+            </div>
+            <div class="region-bar-track">
+              <div class="region-bar-fill" style="width:${pct}%; background:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="empty-state">No region data yet</div>`;
+
+      if (typeof Chart === "undefined") return;
+      const ctx = document.getElementById("regionChart").getContext("2d");
+      const labels = regions.map(r => r.region_code);
+      const values = regions.map(r => r.players);
+      const colors = regions.map(r => REGION_COLORS[r.region_code] || "#94a3b8");
+
+      if (regionChart) {
+        regionChart.data.labels = labels;
+        regionChart.data.datasets[0].data = values;
+        regionChart.data.datasets[0].backgroundColor = colors;
+        regionChart.update("none");
+      } else {
+        regionChart = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels,
+            datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: { legend: { display: false } },
+          },
+        });
+      }
+
+      // Region filter pills
+      const pillsEl = document.getElementById("regionFilterPills");
+      const pillHtml = [
+        `<button class="pill ${state.region === "" ? "active" : ""}" onclick="setRegionFilter('')">All</button>`,
+        ...regions.map(r =>
+          `<button class="pill ${state.region === r.region_code ? "active" : ""}" onclick="setRegionFilter('${escapeHtml(r.region_code)}')">${escapeHtml(r.region_code)} (${r.players})</button>`
+        )
+      ].join("");
+      pillsEl.innerHTML = pillHtml;
+    }
+
+    function setRegionFilter(code) {
+      state.region = code;
+      loadOverview();
+    }
+
+    function renderStatList(elId, items, keyName) {
+      const el = document.getElementById(elId);
+      if (!items || !items.length) {
+        el.innerHTML = `<div class="empty-state">No data yet</div>`;
+        return;
+      }
+      const maxVal = Math.max(1, ...items.map(i => i.players));
+      el.innerHTML = items.map(i => {
+        const pct = Math.round((i.players / maxVal) * 100);
+        return `
+          <div class="stat-row">
+            <div class="stat-name" title="${escapeHtml(i[keyName])}">${escapeHtml(i[keyName])}</div>
+            <div class="stat-track"><div class="stat-fill" style="width:${pct}%"></div></div>
+            <div class="stat-val">${i.players}p • ${i.servers} srv</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    async function copyDeepLink(url, serverName) {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(serverName ? `Copied deep link for "${serverName}"` : `Copied ${url}`);
+      } catch {
+        window.prompt("Copy Kyber deep link:", url);
+      }
+    }
+
+    function buildTagsHtml(s) {
+      const tags = [];
+      if (s.official) tags.push(`<span class="tag official">Official</span>`);
+      if (s.requires_password) tags.push(`<span class="tag locked">Locked</span>`);
+      if (s.mod_count > 0) tags.push(`<span class="tag mods">${s.mod_count} ${s.mod_count === 1 ? "mod" : "mods"}</span>`);
+      if (!tags.length) tags.push(`<span class="tag">Vanilla</span>`);
+      return tags.join("");
+    }
+
+    function renderServerGroups(data) {
+      const groups = data.groups || [];
+      const badge = document.getElementById("serverCountBadge");
+      const shownCount = groups.reduce((acc, g) => acc + g.servers.length, 0);
+      badge.textContent = data.omitted_total > 0
+        ? `Showing ${shownCount} of ${data.filtered_server_count} matching servers`
+        : `${data.filtered_server_count} servers`;
+
+      const container = document.getElementById("serverGroups");
+      if (!groups.length) {
+        container.innerHTML = `<div class="card empty-state">No servers match the current filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = groups.map(g => {
+        const rowsHtml = g.servers.map(s => {
+          const pct = s.max_player_count ? Math.min(100, Math.round((s.player_count / s.max_player_count) * 100)) : 0;
+          const joinUrl = s.join_url || `kl://join_server?server_id=${encodeURIComponent(s.server_id)}`;
+
+          return `
+            <tr class="server-row" onclick="openServerModal('${escapeHtml(s.server_id)}')">
+              <td>
+                <div class="srv-name">${escapeHtml(s.name)}</div>
+                ${s.creator ? `<div class="srv-host">Host: ${escapeHtml(s.creator)}</div>` : ""}
+              </td>
+              <td>
+                <div class="players-cell">
+                  <span style="min-width:44px; color:${s.player_count > 0 ? "var(--green)" : "var(--dim)"}; font-weight:${s.player_count > 0 ? 700 : 400}">
+                    ${s.player_count}/${s.max_player_count}
+                  </span>
+                  <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
+                </div>
+              </td>
+              <td>${escapeHtml(s.mode)}</td>
+              <td>${escapeHtml(s.map)}</td>
+              <td>${buildTagsHtml(s)}</td>
+              <td onclick="event.stopPropagation()">
+                <div class="actions-cell">
+                  <a class="action-btn join"
+                     href="${escapeHtml(joinUrl)}"
+                     data-server-name="${escapeHtml(s.name)}"
+                     title="Launch Kyber Launcher &amp; join ${escapeHtml(s.name)}"
+                     onclick="showToast('Launching Kyber Launcher for ' + this.dataset.serverName)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    Join
+                  </a>
+                  <button class="action-btn icon-only"
+                          type="button"
+                          data-join-url="${escapeHtml(joinUrl)}"
+                          data-server-name="${escapeHtml(s.name)}"
+                          title="Copy kl:// deep link"
+                          onclick="copyDeepLink(this.dataset.joinUrl, this.dataset.serverName)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const footerHtml = g.omitted > 0
+          ? `<div class="region-footer">... and ${g.omitted} more server(s) in ${escapeHtml(g.region_code)} hidden by limit</div>`
+          : "";
+
+        return `
+          <div class="region-section">
+            <div class="region-section-header">
+              <div class="region-title">
+                <span class="region-badge">${escapeHtml(g.region_code)}</span>
+                <span>${escapeHtml(g.region_name)}</span>
+              </div>
+              <div class="region-meta">
+                <strong>${g.players}</strong> / ${g.capacity} players &nbsp;•&nbsp; ${g.active_servers}/${g.total_servers} populated servers
+              </div>
+            </div>
+            ${g.servers.length ? `
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Server</th>
+                      <th>Players</th>
+                      <th>Mode</th>
+                      <th>Map</th>
+                      <th>Tags</th>
+                      <th style="text-align:right;">Launcher</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            ` : `<div class="region-footer">All ${g.total_servers} server(s) in this region are outside the global top-${state.limit} limit.</div>`}
+            ${footerHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function openServerModal(serverId) {
+      const modal = document.getElementById("serverModal");
+      modal.classList.add("open");
+      document.getElementById("modalTitle").textContent = "Loading server history...";
+      document.getElementById("modalSubtitle").textContent = "";
+      document.getElementById("modalTags").innerHTML = "";
+      document.getElementById("modalDeeplinkBar").style.display = "none";
+      document.getElementById("modalRotation").style.display = "none";
+
+      const res = await fetch(`/api/server/${encodeURIComponent(serverId)}/history?range=${encodeURIComponent(state.range)}`);
+      const data = await res.json();
+      if (!data.found) {
+        document.getElementById("modalTitle").textContent = "No history found";
+        return;
+      }
+
+      document.getElementById("modalTitle").textContent = data.name;
+      document.getElementById("modalSubtitle").textContent =
+        `${data.region_name} (${data.region_code}) • ${data.mode} — ${data.map} • Current: ${data.current_players}/${data.max_players} • Peak: ${data.peak_players} (${new Date(data.peak_at).toLocaleString()})`;
+      document.getElementById("modalTags").innerHTML =
+        buildTagsHtml(data) + (data.creator ? `<span class="tag">Host: ${escapeHtml(data.creator)}</span>` : "");
+
+      const joinUrl = data.join_url || `kl://join_server?server_id=${encodeURIComponent(serverId)}`;
+      const forceJoinUrl = data.force_join_url || `${joinUrl}&force_join=1`;
+      document.getElementById("modalDeeplinkText").textContent = joinUrl;
+      const joinBtn = document.getElementById("modalJoinBtn");
+      joinBtn.href = joinUrl;
+      joinBtn.onclick = () => showToast(`Launching Kyber Launcher for "${data.name}"`);
+      const forceBtn = document.getElementById("modalForceJoinBtn");
+      forceBtn.href = forceJoinUrl;
+      forceBtn.onclick = () => showToast(`Force-joining "${data.name}" in Kyber Launcher`);
+      document.getElementById("modalCopyBtn").onclick = () => copyDeepLink(joinUrl, data.name);
+      document.getElementById("modalDeeplinkBar").style.display = "flex";
+
+      // Build distinct recent map/mode transitions
+      const transitions = [];
+      for (const pt of data.points) {
+        const key = `${pt.mode} — ${pt.map}`;
+        if (!transitions.length || transitions[transitions.length - 1].key !== key) {
+          transitions.push({ key, ts: pt.ts });
+        }
+      }
+      if (transitions.length) {
+        document.getElementById("modalRotationPills").innerHTML = transitions.slice(-6).reverse().map(t =>
+          `<span class="rotation-pill">${escapeHtml(t.key)} <span style="color:var(--dim)">(${fmtShortAxis(t.ts)})</span></span>`
+        ).join("");
+        document.getElementById("modalRotation").style.display = "block";
+      }
+
+      if (typeof Chart === "undefined") return;
+      const labels = data.points.map(p => fmtShortAxis(p.ts));
+      const values = data.points.map(p => p.players);
+      const ctx = document.getElementById("serverHistoryChart").getContext("2d");
+
+      if (serverChart) {
+        serverChart.destroy();
+      }
+      serverChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Players",
+            data: values,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.16)",
+            borderWidth: 2,
+            fill: true,
+            tension: 0.2,
+            pointRadius: values.length > 80 ? 0 : 3,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                afterLabel: (item) => {
+                  const pt = data.points[item.dataIndex];
+                  return `${pt.mode} — ${pt.map}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: { ticks: { color: "#64748b", maxTicksLimit: 8 }, grid: { color: "rgba(148, 163, 184, 0.08)" } },
+            y: { beginAtZero: true, ticks: { color: "#64748b", precision: 0 }, grid: { color: "rgba(148, 163, 184, 0.08)" } },
+          },
+        },
+      });
+    }
+
+    function closeModal() {
+      document.getElementById("serverModal").classList.remove("open");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    async function loadOverview() {
+      const params = new URLSearchParams({
+        range: state.range,
+        min_players: String(state.minPlayers),
+        region: state.region,
+        search: state.search,
+      });
+      if (state.limit !== null) {
+        params.set("limit", String(state.limit));
+      }
+      if (state.perRegion !== null) {
+        params.set("per_region", state.perRegion ? "1" : "0");
+      }
+
+      try {
+        const res = await fetch(`/api/overview?${params.toString()}`);
+        const data = await res.json();
+
+        const dot = document.getElementById("statusDot");
+        const statusText = document.getElementById("statusText");
+        if (data.poller) {
+          syncDefaultControls(data.poller);
+          state.nextFetchTs = data.poller.next_fetch_ts;
+          if (data.poller.last_error) {
+            dot.className = "dot error";
+            statusText.textContent = `Fetch error: ${data.poller.last_error}`;
+          } else if (data.poller.is_fetching) {
+            dot.className = "dot busy";
+            statusText.textContent = "Fetching Kyber API...";
+          } else {
+            dot.className = "dot";
+            statusText.textContent = `Live • Every ${data.poller.interval_minutes} min`;
+          }
+        }
+
+        if (!data.has_data) {
+          document.getElementById("serverGroups").innerHTML =
+            `<div class="card empty-state">Collecting initial snapshot from Kyber...</div>`;
+          return;
+        }
+
+        document.getElementById("subtitle").textContent =
+          `Last snapshot: ${new Date(data.summary.fetched_ts * 1000).toLocaleString()} • Source: ${data.poller.base_url}`;
+
+        renderKPIs(data);
+        renderHistoryChart(data);
+        renderRegions(data);
+        renderStatList("modesList", data.modes, "mode");
+        renderStatList("mapsList", data.maps, "map");
+        renderServerGroups(data);
+      } catch (err) {
+        document.getElementById("statusDot").className = "dot error";
+        document.getElementById("statusText").textContent = "Dashboard API unreachable";
+      }
+    }
+
+    loadOverview();
+    setInterval(loadOverview, 15000);
+  </script>
+</body>
+</html>

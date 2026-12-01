@@ -1,0 +1,19 @@
+{
+  "name": "kyber-player-tracker-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers + D1 (SQLite) tracker and dashboard for Star Wars Battlefront II (Kyber)",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply kyber-tracker --local",
+    "db:migrate:remote": "wrangler d1 migrations apply kyber-tracker --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250204.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^3.107.0"
+  }
+}

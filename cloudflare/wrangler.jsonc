@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kyber-player-tracker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "KYBER_BASE_URL": "https://api-rpc.prod.kyber.gg",
+    "INTERVAL_MINUTES": "5",
+    "DEFAULT_LIMIT": "50",
+    "DEFAULT_PER_REGION": "0",
+    "RETENTION_DAYS": "30"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kyber-tracker",
+      "database_id": "69b79368-bc1f-4fae-9b94-2b1fc7e7fa54",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Local data & exports
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.csv
+cloudflare/seed_local_data.sql
+
+# Cloudflare / Node
+node_modules/
+.wrangler/
+.dev.vars
+dist/
+
+# OS / Editors
+.DS_Store
+Thumbs.db
