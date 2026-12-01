@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
 from badges import render_players_badge, render_region_badge, render_summary_card
 from db import init_db, query_overview, query_server_history, save_snapshot
@@ -193,6 +193,10 @@ def create_app(state: PollerState) -> Flask:
     @app.get("/robots.txt")
     def robots_txt():
         return Response("User-agent: *\nAllow: /\n", mimetype="text/plain")
+
+    @app.get("/og-image.png")
+    def og_image():
+        return send_from_directory(str(BASE_DIR / "static"), "og-image.png")
 
     return app
 

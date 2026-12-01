@@ -211,6 +211,77 @@ export default {
       return svgResponse(renderRegionBadge(data, regionBadgeMatch[1]));
     }
 
+    if ((path === "/" || path === "/index.html") && (request.method === "GET" || request.method === "HEAD")) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (!assetRes.ok) {
+        return assetRes;
+      }
+
+      try {
+        const data = await queryOverview(env.DB, {
+          rangeKey: "1h",
+          limit: 0,
+          perRegion: false,
+          minPlayers: 0,
+          regionFilter: "",
+          search: "",
+        });
+        if (data.has_data && data.summary) {
+          const s = data.summary;
+          const regionsText = data.regions
+            .map((r) => `${r.region_code}: ${r.players}p (${r.servers} srv)`)
+            .join(" • ");
+          const ogTitle = `KYBER — ${s.total_players} Players Online • ${s.active_servers}/${s.total_servers} SWBF2 Servers`;
+          const ogDesc = regionsText
+            ? `${regionsText} — Live Star Wars Battlefront II regional server browser & kl:// launcher deep links.`
+            : `Live Star Wars Battlefront II KYBER server tracker (${s.total_players} online across ${s.total_servers} servers).`;
+
+          const rewritten = new HTMLRewriter()
+            .on('meta[property="og:title"]', {
+              element(el) {
+                el.setAttribute("content", ogTitle);
+              },
+            })
+            .on('meta[property="og:description"]', {
+              element(el) {
+                el.setAttribute("content", ogDesc);
+              },
+            })
+            .on('meta[name="twitter:title"]', {
+              element(el) {
+                el.setAttribute("content", ogTitle);
+              },
+            })
+            .on('meta[name="twitter:description"]', {
+              element(el) {
+                el.setAttribute("content", ogDesc);
+              },
+            })
+            .on('meta[name="description"]', {
+              element(el) {
+                el.setAttribute("content", ogDesc);
+              },
+            })
+            .transform(assetRes);
+
+          const headers = new Headers(rewritten.headers);
+          headers.set("cache-control", "public, max-age=60");
+          return new Response(rewritten.body, {
+            status: rewritten.status,
+            headers,
+          });
+        }
+      } catch (err) {
+        console.error(
+          JSON.stringify({
+            event: "og_rewrite_failed",
+            error: err instanceof Error ? err.message : String(err),
+          }),
+        );
+      }
+      return assetRes;
+    }
+
     return env.ASSETS.fetch(request);
   },
 
