@@ -1,6 +1,25 @@
-# Kyber Player & Server Tracker
+# SWBF2 KYBER — Live Player Count & Server Tracker
 
-Tracks Star Wars Battlefront II (Kyber) online players and servers using Kyber's unauthenticated gRPC `ServerBrowser.GetServers` endpoint (`api-rpc.prod.kyber.gg:443`), stores historical snapshots in SQLite, and serves an interactive web dashboard (locally via Flask or serverlessly on Cloudflare Workers + D1).
+Tracks **Star Wars Battlefront II (2017) KYBER** online players and servers using Kyber's public gRPC `ServerBrowser.GetServers` endpoint (`api-rpc.prod.kyber.gg:443`), stores historical snapshots in SQLite / Cloudflare D1, and serves an interactive web dashboard with `kl://` launcher deep links.
+
+## Live Player Count (Auto-Updated)
+
+**Live Dashboard:** https://kyber-player-tracker.kyberstats.workers.dev
+
+[![KYBER Online Players](https://kyber-player-tracker.kyberstats.workers.dev/badge/players.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+[![Europe (EU)](https://kyber-player-tracker.kyberstats.workers.dev/badge/region/EU.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+[![North America (NA)](https://kyber-player-tracker.kyberstats.workers.dev/badge/region/NA.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+[![Oceania (OC)](https://kyber-player-tracker.kyberstats.workers.dev/badge/region/OC.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+[![South America (SA)](https://kyber-player-tracker.kyberstats.workers.dev/badge/region/SA.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+[![Asia (AS)](https://kyber-player-tracker.kyberstats.workers.dev/badge/region/AS.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+
+[![KYBER Live Status Card](https://kyber-player-tracker.kyberstats.workers.dev/badge/summary.svg)](https://kyber-player-tracker.kyberstats.workers.dev)
+
+### SVG Image Endpoints
+Both the local Flask server and Cloudflare Worker expose live SVG endpoints (`image/svg+xml`, 60s cache) for READMEs and status pages:
+- `/badge/summary.svg` — Full dark-mode regional summary card
+- `/badge/players.svg` — Total online players & active server pill
+- `/badge/region/<CODE>.svg` — Per-region pill (`EU`, `NA`, `OC`, `SA`, `AS`, `AF`)
 
 ## Setup (Local Python + SQLite)
 

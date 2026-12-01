@@ -2,6 +2,11 @@
  * Cloudflare Worker entrypoint: HTTP API + Cron-triggered Kyber poller + D1.
  */
 
+import {
+  renderPlayersBadge,
+  renderRegionBadge,
+  renderSummaryCard,
+} from "./badges";
 import { pruneOldSnapshots, queryOverview, queryServerHistory, saveSnapshot } from "./db";
 import { fetchServers } from "./kyber";
 
@@ -18,6 +23,16 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
+    },
+  });
+}
+
+function svgResponse(svg: string): Response {
+  return new Response(svg, {
+    status: 200,
+    headers: {
+      "content-type": "image/svg+xml; charset=utf-8",
+      "cache-control": "public, max-age=60, s-maxage=60",
     },
   });
 }
@@ -165,6 +180,35 @@ export default {
 
     if (path === "/api/health" && request.method === "GET") {
       return jsonResponse({ status: "ok", runtime: "cloudflare-worker-d1" });
+    }
+
+    if (request.method === "GET" && (path === "/badge/players.svg" || path === "/badge/summary.svg")) {
+      const data = await queryOverview(env.DB, {
+        rangeKey: "1h",
+        limit: 0,
+        perRegion: false,
+        minPlayers: 0,
+        regionFilter: "",
+        search: "",
+      });
+      const svg =
+        path === "/badge/summary.svg"
+          ? renderSummaryCard(data)
+          : renderPlayersBadge(data);
+      return svgResponse(svg);
+    }
+
+    const regionBadgeMatch = path.match(/^\/badge\/region\/([A-Za-z0-9_-]+)\.svg$/);
+    if (regionBadgeMatch && request.method === "GET") {
+      const data = await queryOverview(env.DB, {
+        rangeKey: "1h",
+        limit: 0,
+        perRegion: false,
+        minPlayers: 0,
+        regionFilter: "",
+        search: "",
+      });
+      return svgResponse(renderRegionBadge(data, regionBadgeMatch[1]));
     }
 
     return env.ASSETS.fetch(request);

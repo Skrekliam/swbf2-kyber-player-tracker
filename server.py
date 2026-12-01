@@ -10,8 +10,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
+from badges import render_players_badge, render_region_badge, render_summary_card
 from db import init_db, query_overview, query_server_history, save_snapshot
 from kyber_client import DEFAULT_HOSTS, fetch_servers, resolve_base_url
 
@@ -165,6 +166,33 @@ def create_app(state: PollerState) -> Flask:
                 "next_fetch_ts": state.next_fetch_ts,
             }
         )
+
+    def _svg_response(svg: str) -> Response:
+        return Response(
+            svg,
+            status=200,
+            mimetype="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=60, s-maxage=60"},
+        )
+
+    @app.get("/badge/players.svg")
+    def badge_players():
+        data = query_overview(state.db_path, range_key="1h")
+        return _svg_response(render_players_badge(data))
+
+    @app.get("/badge/summary.svg")
+    def badge_summary():
+        data = query_overview(state.db_path, range_key="1h")
+        return _svg_response(render_summary_card(data))
+
+    @app.get("/badge/region/<code>.svg")
+    def badge_region(code: str):
+        data = query_overview(state.db_path, range_key="1h")
+        return _svg_response(render_region_badge(data, code))
+
+    @app.get("/robots.txt")
+    def robots_txt():
+        return Response("User-agent: *\nAllow: /\n", mimetype="text/plain")
 
     return app
 
